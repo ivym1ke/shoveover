@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Html
 import android.text.format.DateFormat
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -75,14 +76,21 @@ class MessageDetailActivity : AppCompatActivity() {
 
         // Attachment image
         val attachView = findViewById<ImageView>(R.id.detail_attachment)
-        if (msg.attachmentUuid.isNotBlank() && msg.attachmentContentType.startsWith("image/")) {
+        if (msg.attachmentUuid.isNotBlank()) {
+            Log.i("MessageDetail", "attachment uuid=${msg.attachmentUuid} type=${msg.attachmentContentType}")
             val file = File(getExternalFilesDir("Attachments"), msg.attachmentUuid)
-            if (file.exists()) {
+            Log.i("MessageDetail", "looking for file: ${file.absolutePath} exists=${file.exists()} size=${if (file.exists()) file.length() else -1}")
+            if (file.exists() && msg.attachmentContentType.startsWith("image/")) {
                 val bmp = BitmapFactory.decodeFile(file.absolutePath)
                 if (bmp != null) {
+                    Log.i("MessageDetail", "decoded bitmap ${bmp.width}x${bmp.height}")
                     attachView.setImageBitmap(bmp)
                     attachView.visibility = View.VISIBLE
+                } else {
+                    Log.e("MessageDetail", "BitmapFactory.decodeFile returned null for ${file.absolutePath}")
                 }
+            } else if (!file.exists()) {
+                Log.w("MessageDetail", "attachment file not found — was it downloaded?")
             }
         }
 

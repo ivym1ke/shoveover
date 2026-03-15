@@ -1,5 +1,6 @@
 package org.redclock.shoveover
 
+import android.util.Log
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -7,6 +8,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 object PushoverApi {
+    private const val TAG = "PushoverApi"
     private const val BASE = "https://api.pushover.net/1"
     private const val USER_AGENT = "ShoveOver/1.0 (Android; Open Client)"
 
@@ -113,11 +115,32 @@ object PushoverApi {
 
         val messages = mutableListOf<Message>()
         val arr = json.getJSONArray("messages")
+        Log.i(TAG, "fetchMessages: got ${arr.length()} messages")
         for (i in 0 until arr.length()) {
             val m = arr.getJSONObject(i)
+            val msgId = m.getLong("id")
+
+            // Log attachment fields explicitly for debugging
+            val attachmentObj = if (!m.isNull("attachment")) m.optJSONObject("attachment") else null
+            if (attachmentObj != null) {
+                Log.i(TAG, "msg $msgId has attachment object: $attachmentObj")
+            } else if (m.has("attachment")) {
+                Log.w(TAG, "msg $msgId has 'attachment' key but value is null/non-object: ${m.opt("attachment")}")
+            } else {
+                Log.d(TAG, "msg $msgId has no attachment")
+            }
+
+            val attachmentUuid = attachmentObj?.optString("id", "") ?: ""
+            val attachmentFilename = attachmentObj?.optString("filename", "") ?: ""
+            val attachmentContentType = attachmentObj?.optString("content_type", "") ?: ""
+
+            if (attachmentUuid.isNotBlank()) {
+                Log.i(TAG, "msg $msgId attachment uuid=$attachmentUuid type=$attachmentContentType file=$attachmentFilename")
+            }
+
             messages.add(
                 Message(
-                    id = m.getLong("id"),
+                    id = msgId,
                     title = m.optString("title", ""),
                     message = m.optString("message", ""),
                     app = m.optString("app", "Pushover"),
@@ -129,9 +152,9 @@ object PushoverApi {
                     html = m.optInt("html", 0),
                     receipt = m.optString("receipt", ""),
                     monospace = m.optInt("monospace", 0),
-                    attachmentUuid = m.optJSONObject("attachment")?.optString("id", "") ?: "",
-                    attachmentFilename = m.optJSONObject("attachment")?.optString("filename", "") ?: "",
-                    attachmentContentType = m.optJSONObject("attachment")?.optString("content_type", "") ?: ""
+                    attachmentUuid = attachmentUuid,
+                    attachmentFilename = attachmentFilename,
+                    attachmentContentType = attachmentContentType
                 )
             )
         }
@@ -183,14 +206,24 @@ object PushoverApi {
     }
 
     fun downloadAttachment(uuid: String): ByteArray? {
+        val url = "https://api.pushover.net/attachments/$uuid"
+        Log.i(TAG, "downloadAttachment: GET $url")
         val request = Request.Builder()
-            .url("https://api.pushover.net/attachments/$uuid")
+            .url(url)
             .header("User-Agent", USER_AGENT)
             .get()
             .build()
         val response = client.newCall(request).execute()
-        if (!response.isSuccessful) return null
-        return response.body?.bytes()
+        Log.i(TAG, "downloadAttachment: HTTP ${response.code} for $uuid")
+        if (!response.isSuccessful) {
+            Log.e(TAG, "downloadAttachment: failed HTTP ${response.code} body=${response.body?.string()}")
+            response.close()
+            return null
+        }
+        val bytes = response.body?.bytes()
+        response.close()
+        Log.i(TAG, "downloadAttachment: got ${bytes?.size ?: 0} bytes for $uuid")
+        return bytes
     }
 
     class TwoFactorRequiredException : Exception("2FA required")

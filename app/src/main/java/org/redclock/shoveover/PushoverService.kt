@@ -199,19 +199,34 @@ class PushoverService : Service() {
                 var highestId = 0L
                 for (msg in messages) {
                     db?.insertMessage(msg)
-                    val attachmentBitmap = if (msg.attachmentUuid.isNotBlank() &&
-                        msg.attachmentContentType.startsWith("image/")) {
-                        try {
-                            val bytes = PushoverApi.downloadAttachment(msg.attachmentUuid)
-                            if (bytes != null) {
-                                saveAttachment(msg.attachmentUuid, bytes)
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            } else null
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Failed to download attachment ${msg.attachmentUuid}", e)
+                    Log.i(TAG, "processing msg id=${msg.id} app=${msg.app} attachmentUuid='${msg.attachmentUuid}' attachmentType='${msg.attachmentContentType}'")
+                    val attachmentBitmap = if (msg.attachmentUuid.isNotBlank()) {
+                        if (!msg.attachmentContentType.startsWith("image/")) {
+                            Log.w(TAG, "attachment ${msg.attachmentUuid} is not an image (type=${msg.attachmentContentType}), skipping bitmap")
                             null
+                        } else {
+                            try {
+                                Log.i(TAG, "downloading attachment ${msg.attachmentUuid}")
+                                val bytes = PushoverApi.downloadAttachment(msg.attachmentUuid)
+                                if (bytes != null && bytes.isNotEmpty()) {
+                                    saveAttachment(msg.attachmentUuid, bytes)
+                                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                    if (bmp == null) Log.e(TAG, "BitmapFactory.decodeByteArray returned null for ${msg.attachmentUuid} (${bytes.size} bytes)")
+                                    else Log.i(TAG, "decoded bitmap ${bmp.width}x${bmp.height} for ${msg.attachmentUuid}")
+                                    bmp
+                                } else {
+                                    Log.e(TAG, "downloadAttachment returned null/empty bytes for ${msg.attachmentUuid}")
+                                    null
+                                }
+                            } catch (e: Exception) {
+                                Log.e(TAG, "exception downloading attachment ${msg.attachmentUuid}", e)
+                                null
+                            }
                         }
-                    } else null
+                    } else {
+                        Log.d(TAG, "msg id=${msg.id} has no attachment")
+                        null
+                    }
                     showNotification(msg, attachmentBitmap)
                     if (msg.id > highestId) highestId = msg.id
                 }
