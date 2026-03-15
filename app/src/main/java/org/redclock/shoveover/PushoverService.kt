@@ -63,6 +63,7 @@ class PushoverService : Service() {
 
     private var ws: WebSocket? = null
     private val running = AtomicBoolean(false)
+    private val polling = AtomicBoolean(false)
     private var wakeLock: PowerManager.WakeLock? = null
     private var notifId = 100
     private var db: MessageDb? = null
@@ -174,9 +175,10 @@ class PushoverService : Service() {
             text.startsWith("!") -> onNewMessage()
             text.startsWith("R") -> reconnect()
             text.startsWith("E") -> {
-                Log.e(TAG, "Permanent error from server — re-login required")
-                updateServiceNotification("Error: re-login needed")
-                broadcastStatus("Error: re-login needed")
+                Log.w(TAG, "WebSocket rejected by server (os=A device) — switching to polling")
+                ws?.close(1000, "Switching to polling")
+                ws = null
+                startPolling()
             }
             text.startsWith("A") -> {
                 Log.w(TAG, "Logged in elsewhere")
@@ -245,6 +247,20 @@ class PushoverService : Service() {
             } catch (e: Exception) {
                 Log.e(TAG, "Error fetching messages", e)
             }
+        }.start()
+    }
+
+    private fun startPolling() {
+        if (!polling.compareAndSet(false, true)) return
+        Log.i(TAG, "Starting polling mode (30s interval)")
+        updateServiceNotification("Connected")
+        broadcastStatus("Connected")
+        Thread {
+            while (running.get()) {
+                onNewMessage()
+                try { Thread.sleep(30_000) } catch (_: InterruptedException) { break }
+            }
+            polling.set(false)
         }.start()
     }
 
