@@ -129,7 +129,6 @@ class PushoverService : Service() {
 
         val request = Request.Builder()
             .url(WS_URL)
-            .header("User-Agent", "ShoveOver/1.0 (Android; Open Client)")
             .build()
 
         ws = okClient.newWebSocket(request, object : WebSocketListener() {
@@ -153,6 +152,7 @@ class PushoverService : Service() {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.e(TAG, "WebSocket failure: ${t.message}")
+                if (polling.get()) return
                 updateServiceNotification("Disconnected, retrying...")
                 broadcastStatus("Reconnecting...")
                 scheduleReconnect()
@@ -160,11 +160,10 @@ class PushoverService : Service() {
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.i(TAG, "WebSocket closed: $code $reason")
-                if (running.get()) {
-                    updateServiceNotification("Disconnected, retrying...")
-                    broadcastStatus("Reconnecting...")
-                    scheduleReconnect()
-                }
+                if (polling.get() || !running.get()) return
+                updateServiceNotification("Disconnected, retrying...")
+                broadcastStatus("Reconnecting...")
+                scheduleReconnect()
             }
         })
     }
