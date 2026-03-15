@@ -29,7 +29,11 @@ object PushoverApi {
         val urlTitle: String,
         val icon: String,
         val html: Int,
-        val receipt: String = ""
+        val receipt: String = "",
+        val monospace: Int = 0,
+        val attachmentUuid: String = "",
+        val attachmentFilename: String = "",
+        val attachmentContentType: String = ""
     )
 
     fun login(email: String, password: String, twofa: String? = null): LoginResult {
@@ -123,7 +127,11 @@ object PushoverApi {
                     urlTitle = m.optString("url_title", ""),
                     icon = m.optString("icon", ""),
                     html = m.optInt("html", 0),
-                    receipt = m.optString("receipt", "")
+                    receipt = m.optString("receipt", ""),
+                    monospace = m.optInt("monospace", 0),
+                    attachmentUuid = m.optJSONObject("attachment")?.optString("id", "") ?: "",
+                    attachmentFilename = m.optJSONObject("attachment")?.optString("filename", "") ?: "",
+                    attachmentContentType = m.optJSONObject("attachment")?.optString("content_type", "") ?: ""
                 )
             )
         }
@@ -172,6 +180,17 @@ object PushoverApi {
             .build()
 
         client.newCall(request).execute().close()
+    }
+
+    fun downloadAttachment(uuid: String): ByteArray? {
+        val request = Request.Builder()
+            .url("https://api.pushover.net/attachments/$uuid")
+            .header("User-Agent", USER_AGENT)
+            .get()
+            .build()
+        val response = client.newCall(request).execute()
+        if (!response.isSuccessful) return null
+        return response.body?.bytes()
     }
 
     class TwoFactorRequiredException : Exception("2FA required")

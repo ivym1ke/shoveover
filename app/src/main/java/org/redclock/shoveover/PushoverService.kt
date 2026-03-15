@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
@@ -18,6 +19,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import okhttp3.*
 import okio.ByteString
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -196,7 +199,20 @@ class PushoverService : Service() {
                 var highestId = 0L
                 for (msg in messages) {
                     db?.insertMessage(msg)
-                    showNotification(msg)
+                    val attachmentBitmap = if (msg.attachmentUuid.isNotBlank() &&
+                        msg.attachmentContentType.startsWith("image/")) {
+                        try {
+                            val bytes = PushoverApi.downloadAttachment(msg.attachmentUuid)
+                            if (bytes != null) {
+                                saveAttachment(msg.attachmentUuid, bytes)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            } else null
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to download attachment ${msg.attachmentUuid}", e)
+                            null
+                        }
+                    } else null
+                    showNotification(msg, attachmentBitmap)
                     if (msg.id > highestId) highestId = msg.id
                 }
 
@@ -215,7 +231,19 @@ class PushoverService : Service() {
         }.start()
     }
 
-    private fun showNotification(msg: PushoverApi.Message) {
+    private fun saveAttachment(uuid: String, bytes: ByteArray) {
+        try {
+            val dir = getExternalFilesDir("Attachments") ?: return
+            if (!dir.exists()) dir.mkdir()
+            val file = File(dir, uuid)
+            FileOutputStream(file).use { it.write(bytes) }
+            Log.i(TAG, "Saved attachment $uuid (${bytes.size} bytes)")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to save attachment $uuid", e)
+        }
+    }
+
+    private fun showNotification(msg: PushoverApi.Message, attachmentBitmap: android.graphics.Bitmap? = null) {
         val title = msg.title.ifBlank { msg.app }
 
         val channel = when {
@@ -225,15 +253,24 @@ class PushoverService : Service() {
             else -> CHANNEL_MESSAGES
         }
 
+        val style = if (attachmentBitmap != null) {
+            NotificationCompat.BigPictureStyle()
+                .bigPicture(attachmentBitmap)
+                .setBigContentTitle(title)
+                .setSummaryText(msg.message)
+        } else {
+            NotificationCompat.BigTextStyle()
+                .bigText(msg.message)
+                .setBigContentTitle(title)
+                .setSummaryText(msg.app)
+        }
+
         val builder = NotificationCompat.Builder(this, channel)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(msg.message)
             .setSubText(msg.app)
-            .setStyle(NotificationCompat.BigTextStyle()
-                .bigText(msg.message)
-                .setBigContentTitle(title)
-                .setSummaryText(msg.app))
+            .setStyle(style)
             .setAutoCancel(true)
             .setWhen(msg.date * 1000)
             .setShowWhen(true)
@@ -387,7 +424,7 @@ class PushoverService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_SERVICE)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Shoveover")
+            .setContentTitle("ShoveOver")
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(pi)

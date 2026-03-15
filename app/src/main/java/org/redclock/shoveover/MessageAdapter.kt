@@ -2,15 +2,19 @@ package org.redclock.shoveover
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.graphics.Typeface
 import android.text.Html
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import java.io.File
 
 class MessageAdapter(
     private val context: Context,
@@ -28,6 +32,7 @@ class MessageAdapter(
         val date: TextView = view.findViewById(R.id.msg_date)
         val message: TextView = view.findViewById(R.id.msg_message)
         val url: TextView = view.findViewById(R.id.msg_url)
+        val attachment: ImageView = view.findViewById(R.id.msg_attachment)
         val ackButton: Button = view.findViewById(R.id.msg_acknowledge)
     }
 
@@ -68,12 +73,30 @@ class MessageAdapter(
         } else {
             holder.message.text = msg.message
         }
+        holder.message.typeface = if (msg.monospace > 0) Typeface.MONOSPACE else Typeface.DEFAULT
 
         if (msg.url.isNotBlank()) {
             holder.url.visibility = View.VISIBLE
             holder.url.text = msg.urlTitle.ifBlank { msg.url }
         } else {
             holder.url.visibility = View.GONE
+        }
+
+        if (msg.attachmentUuid.isNotBlank() && msg.attachmentContentType.startsWith("image/")) {
+            val file = File(context.getExternalFilesDir("Attachments"), msg.attachmentUuid)
+            if (file.exists()) {
+                val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                if (bitmap != null) {
+                    holder.attachment.setImageBitmap(bitmap)
+                    holder.attachment.visibility = View.VISIBLE
+                } else {
+                    holder.attachment.visibility = View.GONE
+                }
+            } else {
+                holder.attachment.visibility = View.GONE
+            }
+        } else {
+            holder.attachment.visibility = View.GONE
         }
 
         if (msg.priority >= 2 && msg.receipt.isNotBlank()) {

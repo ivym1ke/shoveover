@@ -66,12 +66,24 @@
             android:autoLink="web"
             android:visibility="gone" />
 
+        <!-- Attachment image -->
+        <ImageView
+            android:id="@+id/msg_attachment"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_below="@id/msg_url"
+            android:layout_toEndOf="@id/msg_icon"
+            android:layout_marginTop="8dp"
+            android:scaleType="centerCrop"
+            android:adjustViewBounds="true"
+            android:visibility="gone" />
+
         <!-- Acknowledge button (emergency only) -->
         <Button
             android:id="@+id/msg_acknowledge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_below="@id/msg_url"
+            android:layout_below="@id/msg_attachment"
             android:layout_toEndOf="@id/msg_icon"
             android:layout_marginTop="6dp"
             android:text="Acknowledge"

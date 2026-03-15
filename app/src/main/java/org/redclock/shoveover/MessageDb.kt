@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", null, 2) {
+class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -20,7 +20,11 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
                 url_title TEXT,
                 icon TEXT,
                 html INTEGER DEFAULT 0,
-                receipt TEXT DEFAULT ''
+                receipt TEXT DEFAULT '',
+                monospace INTEGER DEFAULT 0,
+                attachment_uuid TEXT DEFAULT '',
+                attachment_filename TEXT DEFAULT '',
+                attachment_content_type TEXT DEFAULT ''
             )
         """)
     }
@@ -43,6 +47,10 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
             put("icon", msg.icon)
             put("html", msg.html)
             put("receipt", msg.receipt)
+            put("monospace", msg.monospace)
+            put("attachment_uuid", msg.attachmentUuid)
+            put("attachment_filename", msg.attachmentFilename)
+            put("attachment_content_type", msg.attachmentContentType)
         }
         writableDatabase.insertWithOnConflict("messages", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -67,7 +75,11 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
                         urlTitle = it.getString(it.getColumnIndexOrThrow("url_title")) ?: "",
                         icon = it.getString(it.getColumnIndexOrThrow("icon")) ?: "",
                         html = it.getInt(it.getColumnIndexOrThrow("html")),
-                        receipt = it.getString(it.getColumnIndexOrThrow("receipt")) ?: ""
+                        receipt = it.getString(it.getColumnIndexOrThrow("receipt")) ?: "",
+                        monospace = it.getInt(it.getColumnIndexOrThrow("monospace")),
+                        attachmentUuid = it.getString(it.getColumnIndexOrThrow("attachment_uuid")) ?: "",
+                        attachmentFilename = it.getString(it.getColumnIndexOrThrow("attachment_filename")) ?: "",
+                        attachmentContentType = it.getString(it.getColumnIndexOrThrow("attachment_content_type")) ?: ""
                     )
                 )
             }
