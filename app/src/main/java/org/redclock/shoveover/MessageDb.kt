@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", null, 3) {
+class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -24,7 +24,8 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
                 monospace INTEGER DEFAULT 0,
                 attachment_uuid TEXT DEFAULT '',
                 attachment_filename TEXT DEFAULT '',
-                attachment_content_type TEXT DEFAULT ''
+                attachment_content_type TEXT DEFAULT '',
+                attachment_url TEXT DEFAULT ''
             )
         """)
     }
@@ -51,6 +52,7 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
             put("attachment_uuid", msg.attachmentUuid)
             put("attachment_filename", msg.attachmentFilename)
             put("attachment_content_type", msg.attachmentContentType)
+            put("attachment_url", msg.attachmentUrl)
         }
         writableDatabase.insertWithOnConflict("messages", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -79,7 +81,8 @@ class MessageDb(context: Context) : SQLiteOpenHelper(context, "messages.db", nul
                         monospace = it.getInt(it.getColumnIndexOrThrow("monospace")),
                         attachmentUuid = it.getString(it.getColumnIndexOrThrow("attachment_uuid")) ?: "",
                         attachmentFilename = it.getString(it.getColumnIndexOrThrow("attachment_filename")) ?: "",
-                        attachmentContentType = it.getString(it.getColumnIndexOrThrow("attachment_content_type")) ?: ""
+                        attachmentContentType = it.getString(it.getColumnIndexOrThrow("attachment_content_type")) ?: "",
+                        attachmentUrl = it.getString(it.getColumnIndexOrThrow("attachment_url")) ?: ""
                     )
                 )
             }

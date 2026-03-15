@@ -31,7 +31,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Play sounds" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Play notification sounds" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_sound_enabled" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_sound_enabled" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <LinearLayout
@@ -44,7 +44,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Vibrate" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Vibrate on new messages" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_vibration" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_vibration" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <LinearLayout
@@ -57,7 +57,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sound in foreground" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Play sound when app is open" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_sound_foreground" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_sound_foreground" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <LinearLayout
@@ -70,7 +70,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Group notifications" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bundle multiple alerts into one" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_group_notifs" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_group_notifs" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?android:attr/listDivider" android:layout_marginTop="8dp"/>
@@ -150,7 +150,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Show full date &amp; time" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Show exact timestamp instead of relative time" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_full_date" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_full_date" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?android:attr/listDivider" android:layout_marginTop="8dp"/>
@@ -177,7 +177,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Copy title with message" android:textSize="16sp"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Include title when copying to clipboard" android:textSize="12sp" android:textColor="?android:attr/textColorSecondary"/>
             </LinearLayout>
-            <Switch android:id="@+id/pref_copy_titles" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/pref_copy_titles" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?android:attr/listDivider" android:layout_marginTop="8dp"/>

@@ -1,5 +1,6 @@
 package org.redclock.shoveover
 
+import android.os.Build
 import android.util.Log
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -10,7 +11,13 @@ import java.util.concurrent.TimeUnit
 object PushoverApi {
     private const val TAG = "PushoverApi"
     private const val BASE = "https://api.pushover.net/1"
-    private const val USER_AGENT = "ShoveOver/1.0 (Android; Open Client)"
+    private const val VERSION_NAME = "4.3.1"
+    private const val VERSION_CODE = "431"
+    private const val USER_AGENT = "ShoveOver/$VERSION_NAME (Android; Open Client)"
+
+    // Mimics the format the official Android app sends: versionName|SDK_INT|OS_RELEASE|MANUFACTURER|MODEL|versionCode
+    private val APP_VERSION_HEADER: String get() =
+        "$VERSION_NAME|${Build.VERSION.SDK_INT}|${Build.VERSION.RELEASE}|${Build.MANUFACTURER}|${Build.MODEL}|$VERSION_CODE"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -35,7 +42,8 @@ object PushoverApi {
         val monospace: Int = 0,
         val attachmentUuid: String = "",
         val attachmentFilename: String = "",
-        val attachmentContentType: String = ""
+        val attachmentContentType: String = "",
+        val attachmentUrl: String = ""
     )
 
     fun login(email: String, password: String, twofa: String? = null): LoginResult {
@@ -49,6 +57,7 @@ object PushoverApi {
         val request = Request.Builder()
             .url("$BASE/users/login.json")
             .header("User-Agent", USER_AGENT)
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .post(body.build())
             .build()
 
@@ -74,7 +83,6 @@ object PushoverApi {
 
     fun registerDevice(secret: String, name: String): DeviceResult {
         val body = FormBody.Builder()
-            .add("secret", secret)
             .add("name", name)
             .add("os", "O")
             .build()
@@ -82,6 +90,8 @@ object PushoverApi {
         val request = Request.Builder()
             .url("$BASE/devices.json")
             .header("User-Agent", USER_AGENT)
+            .header("Authorization", "Bearer $secret")
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .post(body)
             .build()
 
@@ -101,13 +111,17 @@ object PushoverApi {
 
     fun fetchMessages(secret: String, deviceId: String): List<Message> {
         val request = Request.Builder()
-            .url("$BASE/messages.json?secret=$secret&device_id=$deviceId")
+            .url("$BASE/messages.json?device_id=$deviceId")
             .header("User-Agent", USER_AGENT)
+            .header("Authorization", "Bearer $secret")
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .get()
             .build()
 
         val response = client.newCall(request).execute()
-        val json = JSONObject(response.body!!.string())
+        val rawBody = response.body!!.string()
+        Log.i(TAG, "fetchMessages raw response: $rawBody")
+        val json = JSONObject(rawBody)
 
         if (json.getInt("status") != 1) {
             throw ApiException("Failed to fetch messages")
@@ -115,7 +129,7 @@ object PushoverApi {
 
         val messages = mutableListOf<Message>()
         val arr = json.getJSONArray("messages")
-        Log.i(TAG, "fetchMessages: got ${arr.length()} messages")
+        Log.i(TAG, "fetchMessages: got ${arr.length()} messages, top-level keys: ${json.keys().asSequence().toList()}")
         for (i in 0 until arr.length()) {
             val m = arr.getJSONObject(i)
             val msgId = m.getLong("id")
@@ -136,9 +150,10 @@ object PushoverApi {
             val attachmentUuid = attachmentObj?.optString("id", "") ?: ""
             val attachmentFilename = attachmentObj?.optString("filename", "") ?: ""
             val attachmentContentType = attachmentObj?.optString("content_type", "") ?: ""
+            val attachmentUrl = attachmentObj?.optString("url", "") ?: ""
 
             if (attachmentUuid.isNotBlank()) {
-                Log.i(TAG, "msg $msgId attachment uuid=$attachmentUuid type=$attachmentContentType file=$attachmentFilename")
+                Log.i(TAG, "msg $msgId attachment uuid=$attachmentUuid url=$attachmentUrl type=$attachmentContentType file=$attachmentFilename")
             }
 
             messages.add(
@@ -157,7 +172,8 @@ object PushoverApi {
                     monospace = m.optInt("monospace", 0),
                     attachmentUuid = attachmentUuid,
                     attachmentFilename = attachmentFilename,
-                    attachmentContentType = attachmentContentType
+                    attachmentContentType = attachmentContentType,
+                    attachmentUrl = attachmentUrl
                 )
             )
         }
@@ -166,13 +182,14 @@ object PushoverApi {
 
     fun deleteMessages(secret: String, deviceId: String, highestId: Long) {
         val body = FormBody.Builder()
-            .add("secret", secret)
             .add("message", highestId.toString())
             .build()
 
         val request = Request.Builder()
             .url("$BASE/devices/$deviceId/update_highest_message.json")
             .header("User-Agent", USER_AGENT)
+            .header("Authorization", "Bearer $secret")
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .post(body)
             .build()
 
@@ -181,13 +198,14 @@ object PushoverApi {
 
     fun snoozeDevice(secret: String, deviceId: String, durationSeconds: Int) {
         val body = FormBody.Builder()
-            .add("secret", secret)
             .add("duration", durationSeconds.toString())
             .build()
 
         val request = Request.Builder()
             .url("$BASE/devices/$deviceId/snooze.json")
             .header("User-Agent", USER_AGENT)
+            .header("Authorization", "Bearer $secret")
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .post(body)
             .build()
 
@@ -196,20 +214,22 @@ object PushoverApi {
 
     fun acknowledgeEmergency(secret: String, receipt: String) {
         val body = FormBody.Builder()
-            .add("secret", secret)
             .build()
 
         val request = Request.Builder()
             .url("$BASE/receipts/$receipt/acknowledge.json")
             .header("User-Agent", USER_AGENT)
+            .header("Authorization", "Bearer $secret")
+            .header("X-Pushover-App", APP_VERSION_HEADER)
             .post(body)
             .build()
 
         client.newCall(request).execute().close()
     }
 
-    fun downloadAttachment(uuid: String): ByteArray? {
-        val url = "https://api.pushover.net/attachments/$uuid"
+    fun downloadAttachment(attachmentUrl: String, uuid: String = ""): ByteArray? {
+        val url = if (attachmentUrl.isNotBlank()) attachmentUrl
+                  else "https://api.pushover.net/attachments/$uuid"
         Log.i(TAG, "downloadAttachment: GET $url")
         val request = Request.Builder()
             .url(url)

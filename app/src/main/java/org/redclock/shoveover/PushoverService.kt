@@ -199,27 +199,29 @@ class PushoverService : Service() {
                 var highestId = 0L
                 for (msg in messages) {
                     db?.insertMessage(msg)
-                    Log.i(TAG, "processing msg id=${msg.id} app=${msg.app} attachmentUuid='${msg.attachmentUuid}' attachmentType='${msg.attachmentContentType}'")
-                    val attachmentBitmap = if (msg.attachmentUuid.isNotBlank()) {
-                        if (!msg.attachmentContentType.startsWith("image/")) {
-                            Log.w(TAG, "attachment ${msg.attachmentUuid} is not an image (type=${msg.attachmentContentType}), skipping bitmap")
+                    Log.i(TAG, "processing msg id=${msg.id} app=${msg.app} attachmentUuid='${msg.attachmentUuid}' attachmentUrl='${msg.attachmentUrl}' attachmentType='${msg.attachmentContentType}'")
+                    val hasAttachment = msg.attachmentUrl.isNotBlank() || msg.attachmentUuid.isNotBlank()
+                    val attachmentBitmap = if (hasAttachment) {
+                        if (msg.attachmentContentType.isNotBlank() && !msg.attachmentContentType.startsWith("image/")) {
+                            Log.w(TAG, "attachment is not an image (type=${msg.attachmentContentType}), skipping bitmap")
                             null
                         } else {
                             try {
-                                Log.i(TAG, "downloading attachment ${msg.attachmentUuid}")
-                                val bytes = PushoverApi.downloadAttachment(msg.attachmentUuid)
+                                Log.i(TAG, "downloading attachment url='${msg.attachmentUrl}' uuid='${msg.attachmentUuid}'")
+                                val bytes = PushoverApi.downloadAttachment(msg.attachmentUrl, msg.attachmentUuid)
                                 if (bytes != null && bytes.isNotEmpty()) {
-                                    saveAttachment(msg.attachmentUuid, bytes)
+                                    val saveKey = msg.attachmentUuid.ifBlank { msg.id.toString() }
+                                    saveAttachment(saveKey, bytes)
                                     val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                    if (bmp == null) Log.e(TAG, "BitmapFactory.decodeByteArray returned null for ${msg.attachmentUuid} (${bytes.size} bytes)")
-                                    else Log.i(TAG, "decoded bitmap ${bmp.width}x${bmp.height} for ${msg.attachmentUuid}")
+                                    if (bmp == null) Log.e(TAG, "BitmapFactory.decodeByteArray returned null (${ bytes.size} bytes)")
+                                    else Log.i(TAG, "decoded bitmap ${bmp.width}x${bmp.height}")
                                     bmp
                                 } else {
-                                    Log.e(TAG, "downloadAttachment returned null/empty bytes for ${msg.attachmentUuid}")
+                                    Log.e(TAG, "downloadAttachment returned null/empty bytes")
                                     null
                                 }
                             } catch (e: Exception) {
-                                Log.e(TAG, "exception downloading attachment ${msg.attachmentUuid}", e)
+                                Log.e(TAG, "exception downloading attachment", e)
                                 null
                             }
                         }

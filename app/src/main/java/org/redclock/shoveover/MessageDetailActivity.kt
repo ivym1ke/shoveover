@@ -76,11 +76,14 @@ class MessageDetailActivity : AppCompatActivity() {
 
         // Attachment image
         val attachView = findViewById<ImageView>(R.id.detail_attachment)
-        if (msg.attachmentUuid.isNotBlank()) {
-            Log.i("MessageDetail", "attachment uuid=${msg.attachmentUuid} type=${msg.attachmentContentType}")
-            val file = File(getExternalFilesDir("Attachments"), msg.attachmentUuid)
+        val hasAttachment = msg.attachmentUuid.isNotBlank() || msg.attachmentUrl.isNotBlank()
+        if (hasAttachment) {
+            val fileKey = msg.attachmentUuid.ifBlank { msg.id.toString() }
+            Log.i("MessageDetail", "attachment key=$fileKey type=${msg.attachmentContentType}")
+            val file = File(getExternalFilesDir("Attachments"), fileKey)
             Log.i("MessageDetail", "looking for file: ${file.absolutePath} exists=${file.exists()} size=${if (file.exists()) file.length() else -1}")
-            if (file.exists() && msg.attachmentContentType.startsWith("image/")) {
+            val isImage = msg.attachmentContentType.isBlank() || msg.attachmentContentType.startsWith("image/")
+            if (file.exists() && isImage) {
                 val bmp = BitmapFactory.decodeFile(file.absolutePath)
                 if (bmp != null) {
                     Log.i("MessageDetail", "decoded bitmap ${bmp.width}x${bmp.height}")

@@ -1,13 +1,13 @@
 package org.redclock.shoveover
 
-import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
-import android.widget.Switch
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.SwitchCompat
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -18,25 +18,25 @@ class SettingsActivity : AppCompatActivity() {
         title = "Settings"
 
         // --- Alerts ---
-        val soundSwitch = findViewById<Switch>(R.id.pref_sound_enabled)
+        val soundSwitch = findViewById<SwitchCompat>(R.id.pref_sound_enabled)
         soundSwitch.isChecked = Prefs.isSoundEnabled(this)
         soundSwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_SOUND_ENABLED, v)
         }
 
-        val vibSwitch = findViewById<Switch>(R.id.pref_vibration)
+        val vibSwitch = findViewById<SwitchCompat>(R.id.pref_vibration)
         vibSwitch.isChecked = Prefs.isVibrationEnabled(this)
         vibSwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_VIBRATION_ENABLED, v)
         }
 
-        val fgSwitch = findViewById<Switch>(R.id.pref_sound_foreground)
+        val fgSwitch = findViewById<SwitchCompat>(R.id.pref_sound_foreground)
         fgSwitch.isChecked = Prefs.isSoundInForeground(this)
         fgSwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_SOUND_IN_FOREGROUND, v)
         }
 
-        val groupSwitch = findViewById<Switch>(R.id.pref_group_notifs)
+        val groupSwitch = findViewById<SwitchCompat>(R.id.pref_group_notifs)
         groupSwitch.isChecked = Prefs.isGroupNotifications(this)
         groupSwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_GROUP_NOTIFICATIONS, v)
@@ -118,14 +118,14 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         // --- Show full date ---
-        val fullDateSwitch = findViewById<Switch>(R.id.pref_full_date)
+        val fullDateSwitch = findViewById<SwitchCompat>(R.id.pref_full_date)
         fullDateSwitch.isChecked = Prefs.isShowFullDate(this)
         fullDateSwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_SHOW_FULL_DATE, v)
         }
 
         // --- Copy titles ---
-        val copySwitch = findViewById<Switch>(R.id.pref_copy_titles)
+        val copySwitch = findViewById<SwitchCompat>(R.id.pref_copy_titles)
         copySwitch.isChecked = Prefs.isCopyTitles(this)
         copySwitch.setOnCheckedChangeListener { _, v ->
             Prefs.setSetting(this, Prefs.KEY_COPY_TITLES, v)
