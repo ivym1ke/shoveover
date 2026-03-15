@@ -120,6 +120,9 @@ object PushoverApi {
             val m = arr.getJSONObject(i)
             val msgId = m.getLong("id")
 
+            // Log the full raw message JSON so we can see exactly what fields are present
+            Log.i(TAG, "raw msg $msgId JSON: $m")
+
             // Log attachment fields explicitly for debugging
             val attachmentObj = if (!m.isNull("attachment")) m.optJSONObject("attachment") else null
             if (attachmentObj != null) {
@@ -127,7 +130,7 @@ object PushoverApi {
             } else if (m.has("attachment")) {
                 Log.w(TAG, "msg $msgId has 'attachment' key but value is null/non-object: ${m.opt("attachment")}")
             } else {
-                Log.d(TAG, "msg $msgId has no attachment")
+                Log.d(TAG, "msg $msgId has no attachment field at all. All keys: ${m.keys().asSequence().toList()}")
             }
 
             val attachmentUuid = attachmentObj?.optString("id", "") ?: ""
