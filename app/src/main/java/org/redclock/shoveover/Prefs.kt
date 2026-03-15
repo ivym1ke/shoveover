@@ -2,6 +2,7 @@ package org.redclock.shoveover
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.UUID
 
 object Prefs {
     private const val NAME = "pushover"
@@ -9,6 +10,7 @@ object Prefs {
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_USER_ID = "user_id"
     private const val KEY_DEVICE_NAME = "device_name"
+    private const val KEY_DEVICE_UUID = "device_uuid"
 
     // Settings keys
     const val KEY_SOUND_ENABLED = "sound_enabled"
@@ -28,6 +30,15 @@ object Prefs {
     fun getDeviceId(ctx: Context): String? = prefs(ctx).getString(KEY_DEVICE_ID, null)
     fun getUserId(ctx: Context): String? = prefs(ctx).getString(KEY_USER_ID, null)
     fun getDeviceName(ctx: Context): String? = prefs(ctx).getString(KEY_DEVICE_NAME, null)
+
+    /** Returns a stable UUID for this install, generating one on first call. */
+    fun getDeviceUuid(ctx: Context): String {
+        val existing = prefs(ctx).getString(KEY_DEVICE_UUID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val uuid = UUID.randomUUID().toString().replace("-", "")
+        prefs(ctx).edit().putString(KEY_DEVICE_UUID, uuid).apply()
+        return uuid
+    }
 
     fun isSoundEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_SOUND_ENABLED, true)
     fun isVibrationEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_VIBRATION_ENABLED, true)

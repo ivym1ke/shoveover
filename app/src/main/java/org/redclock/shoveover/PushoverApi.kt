@@ -112,10 +112,11 @@ object PushoverApi {
         )
     }
 
-    fun registerDevice(secret: String, name: String): DeviceResult {
+    fun registerDevice(secret: String, name: String, uuid: String): DeviceResult {
         val body = FormBody.Builder()
             .add("name", name)
             .add("os", "A")
+            .add("uuid", uuid)
             .build()
 
         val request = Request.Builder()

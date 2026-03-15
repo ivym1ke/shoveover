@@ -95,7 +95,7 @@ class LoginActivity : AppCompatActivity() {
                 runOnUiThread { statusText.text = "Registering device..." }
 
                 // Step 2: Register device
-                val device = PushoverApi.registerDevice(secret, deviceName)
+                val device = PushoverApi.registerDevice(secret, deviceName, Prefs.getDeviceUuid(this))
 
                 // Step 3: Save and start service
                 Prefs.save(this, secret, userId, device.deviceId, deviceName)
