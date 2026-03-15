@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Priority backgrounds (dark theme) -->
+    <color name="bg_p2_dark">#ff660000</color>
+    <color name="bg_p1_dark">#ff7f0000</color>
+    <color name="bg_normal_dark">#ff1b1b1b</color>
+
+    <!-- Priority backgrounds (light theme) -->
+    <color name="bg_p2_light">#fffecccd</color>
+    <color name="bg_p1_light">#fffee5e5</color>
+    <color name="bg_normal_light">#fffafafa</color>
+
+    <!-- Text colors (dark) -->
+    <color name="title_dark">#ffbbbbbb</color>
+    <color name="message_dark">#ffbbbbbb</color>
+    <color name="date_dark">#ff888888</color>
+    <color name="link_dark">#bf008ced</color>
+
+    <!-- Text colors (light) -->
+    <color name="title_light">#ff333333</color>
+    <color name="message_light">#ff333333</color>
+    <color name="date_light">#ffbbbbbb</color>
+    <color name="link_light">#ff008ded</color>
+</resources>

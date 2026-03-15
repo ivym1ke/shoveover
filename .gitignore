@@ -1,0 +1,31 @@
+# Build output
+build/
+app/build/
+.gradle
+
+# Local config
+local.properties
+*.properties
+!gradle-wrapper.properties
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Android Studio captures/profiling
+captures/
+
+# Keystore / signing
+*.jks
+*.keystore
+
+# Kotlin/Java bytecode
+*.class
+
+# Generated sources
+app/src/main/gen/
+
+CLAUDE.md

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <RelativeLayout
+        android:id="@+id/msg_background"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp">
+
+        <!-- App icon -->
+        <ImageView
+            android:id="@+id/msg_icon"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="false"
+            android:layout_marginEnd="12dp"
+            android:src="@android:drawable/ic_dialog_info"
+            android:scaleType="centerCrop" />
+
+        <!-- Title -->
+        <TextView
+            android:id="@+id/msg_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/msg_icon"
+            android:layout_toStartOf="@id/msg_date"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <!-- Date -->
+        <TextView
+            android:id="@+id/msg_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-condensed" />
+
+        <!-- Message body -->
+        <TextView
+            android:id="@+id/msg_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/msg_title"
+            android:layout_toEndOf="@id/msg_icon"
+            android:layout_marginTop="4dp"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-light"
+            android:autoLink="web" />
+
+        <!-- URL -->
+        <TextView
+            android:id="@+id/msg_url"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/msg_message"
+            android:layout_toEndOf="@id/msg_icon"
+            android:layout_marginTop="4dp"
+            android:textSize="12sp"
+            android:autoLink="web"
+            android:visibility="gone" />
+
+        <!-- Acknowledge button (emergency only) -->
+        <Button
+            android:id="@+id/msg_acknowledge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/msg_url"
+            android:layout_toEndOf="@id/msg_icon"
+            android:layout_marginTop="6dp"
+            android:text="Acknowledge"
+            android:textSize="12sp"
+            android:visibility="gone"
+            style="@style/Widget.MaterialComponents.Button.TextButton" />
+
+    </RelativeLayout>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#20808080" />
+
+</LinearLayout>

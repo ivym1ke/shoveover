@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple "P" letter icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,30 L38,78 L46,78 L46,60 L58,60 C66.84,60 74,52.84 74,44 C74,35.16 66.84,28 58,28 L40,28 C38.9,28 38,28.9 38,30 Z M46,36 L58,36 C62.42,36 66,39.58 66,44 C66,48.42 62.42,52 58,52 L46,52 Z" />
+</vector>
