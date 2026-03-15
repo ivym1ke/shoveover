@@ -36,7 +36,7 @@ class PushoverService : Service() {
         private const val NOTIF_SERVICE_ID = 1
         private const val WS_URL = "wss://client.pushover.net/push"
 
-        const val ACTION_ACKNOWLEDGE = "com.redclock.shoveover.ACKNOWLEDGE"
+        const val ACTION_ACKNOWLEDGE = "org.redclock.shoveover.ACKNOWLEDGE"
         const val EXTRA_RECEIPT = "receipt"
 
         fun start(ctx: Context) {
@@ -265,6 +265,10 @@ class PushoverService : Service() {
                 .setSummaryText(msg.app)
         }
 
+        val soundEnabled = Prefs.isSoundEnabled(this)
+        val vibrationEnabled = Prefs.isVibrationEnabled(this)
+        val groupNotifs = Prefs.isGroupNotifications(this)
+
         val builder = NotificationCompat.Builder(this, channel)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
@@ -274,7 +278,11 @@ class PushoverService : Service() {
             .setAutoCancel(true)
             .setWhen(msg.date * 1000)
             .setShowWhen(true)
-            .setGroup("pushover_messages")
+            .apply {
+                if (groupNotifs) setGroup("pushover_messages")
+                if (!soundEnabled) setSilent(true)
+                if (!vibrationEnabled) setVibrate(null)
+            }
 
         // Priority mapping
         when {

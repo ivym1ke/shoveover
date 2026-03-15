@@ -6,13 +6,15 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -22,8 +24,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 class StatusActivity : AppCompatActivity() {
 
     companion object {
-        const val ACTION_NEW_MESSAGES = "com.redclock.shoveover.NEW_MESSAGES"
-        const val ACTION_STATUS_UPDATE = "com.redclock.shoveover.STATUS_UPDATE"
+        const val ACTION_NEW_MESSAGES = "org.redclock.shoveover.NEW_MESSAGES"
+        const val ACTION_STATUS_UPDATE = "org.redclock.shoveover.STATUS_UPDATE"
         const val EXTRA_STATUS = "status"
     }
 
@@ -33,7 +35,15 @@ class StatusActivity : AppCompatActivity() {
     private lateinit var emptyText: TextView
     private lateinit var messageList: RecyclerView
     private lateinit var connectionStatus: TextView
-    private lateinit var buildSha: TextView
+
+    private var allMessages: List<PushoverApi.Message> = emptyList()
+    private var searchQuery: String = ""
+
+    private val detailLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) refreshMessages()
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -55,49 +65,63 @@ class StatusActivity : AppCompatActivity() {
         emptyText = findViewById(R.id.empty_text)
         messageList = findViewById(R.id.message_list)
         connectionStatus = findViewById(R.id.connection_status)
-        buildSha = findViewById(R.id.build_sha)
+
+        val buildSha = findViewById<TextView>(R.id.build_sha)
         buildSha.text = BuildConfig.GIT_SHA
 
-        adapter = MessageAdapter(this, mutableListOf()) { receipt ->
-            PushoverService.acknowledge(this, receipt)
-        }
+        adapter = MessageAdapter(
+            context = this,
+            messages = mutableListOf(),
+            onAcknowledge = { receipt -> PushoverService.acknowledge(this, receipt) },
+            onRowClick = { msg ->
+                val intent = Intent(this, MessageDetailActivity::class.java)
+                intent.putExtra(MessageDetailActivity.EXTRA_MESSAGE_ID, msg.id)
+                detailLauncher.launch(intent)
+            }
+        )
         messageList.layoutManager = LinearLayoutManager(this)
         messageList.adapter = adapter
 
         attachSwipeToDelete()
 
-        swipeRefresh.setOnRefreshListener {
-            Thread {
-                try {
-                    val secret = Prefs.getSecret(this) ?: return@Thread
-                    val deviceId = Prefs.getDeviceId(this) ?: return@Thread
-                    val messages = PushoverApi.fetchMessages(secret, deviceId)
-                    for (msg in messages) db.insertMessage(msg)
-                    if (messages.isNotEmpty()) {
-                        PushoverApi.deleteMessages(secret, deviceId, messages.maxOf { it.id })
-                    }
-                    runOnUiThread {
-                        refreshMessages()
-                        swipeRefresh.isRefreshing = false
-                    }
-                } catch (e: Exception) {
-                    runOnUiThread { swipeRefresh.isRefreshing = false }
-                }
-            }.start()
+        swipeRefresh.setOnRefreshListener { doRefreshFromNetwork() }
+
+        findViewById<android.widget.Button>(R.id.settings_button).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
-        findViewById<Button>(R.id.logout_button).setOnClickListener {
-            PushoverService.stop(this)
-            Prefs.clear(this)
-            db.clear()
-            startActivity(Intent(this, LoginActivity::class.java))
-            finish()
+        findViewById<android.widget.Button>(R.id.menu_button).setOnClickListener { v ->
+            showMenu(v)
         }
-
-        findViewById<Button>(R.id.menu_button).setOnClickListener { showMenu(it) }
 
         refreshMessages()
         PushoverService.start(this)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        // Search in action bar only
+        val searchItem = menu.add(Menu.NONE, 1, 0, "Search")
+        searchItem.setIcon(android.R.drawable.ic_menu_search)
+        searchItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
+        val searchView = SearchView(this)
+        searchItem.actionView = searchView
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(q: String?) = true
+            override fun onQueryTextChange(q: String?): Boolean {
+                searchQuery = q?.trim() ?: ""
+                applyFilter()
+                return true
+            }
+        })
+        searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
+            override fun onMenuItemActionExpand(item: MenuItem) = true
+            override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                searchQuery = ""
+                applyFilter()
+                return true
+            }
+        })
+        return true
     }
 
     override fun onResume() {
@@ -116,37 +140,74 @@ class StatusActivity : AppCompatActivity() {
     }
 
     private fun refreshMessages() {
-        val messages = db.getMessages()
-        adapter.updateMessages(messages)
-        if (messages.isEmpty()) {
+        allMessages = db.getMessages(limit = Prefs.getMaxMessages(this))
+        applyFilter()
+    }
+
+    private fun applyFilter() {
+        val filtered = if (searchQuery.isBlank()) allMessages else {
+            val q = searchQuery.lowercase()
+            allMessages.filter {
+                it.title.lowercase().contains(q) ||
+                it.message.lowercase().contains(q) ||
+                it.app.lowercase().contains(q)
+            }
+        }
+        adapter.updateMessages(filtered)
+        if (filtered.isEmpty()) {
             messageList.visibility = View.GONE
             emptyText.visibility = View.VISIBLE
+            emptyText.text = if (searchQuery.isBlank()) "No messages" else "No results for \"$searchQuery\""
         } else {
             messageList.visibility = View.VISIBLE
             emptyText.visibility = View.GONE
         }
     }
 
+    private fun doRefreshFromNetwork() {
+        Thread {
+            try {
+                val secret = Prefs.getSecret(this) ?: return@Thread
+                val deviceId = Prefs.getDeviceId(this) ?: return@Thread
+                val messages = PushoverApi.fetchMessages(secret, deviceId)
+                for (msg in messages) db.insertMessage(msg)
+                if (messages.isNotEmpty()) {
+                    PushoverApi.deleteMessages(secret, deviceId, messages.maxOf { it.id })
+                }
+                runOnUiThread {
+                    refreshMessages()
+                    swipeRefresh.isRefreshing = false
+                }
+            } catch (e: Exception) {
+                runOnUiThread { swipeRefresh.isRefreshing = false }
+            }
+        }.start()
+    }
+
     private fun showMenu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
+        val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
         popup.menu.apply {
-            add(0, 1, 0, "Snooze 30 minutes")
-            add(0, 2, 0, "Snooze 1 hour")
-            add(0, 3, 0, "Snooze 2 hours")
-            add(0, 4, 0, "Snooze 4 hours")
-            add(0, 5, 0, "Snooze 8 hours")
-            add(0, 6, 0, "Snooze custom...")
-            add(1, 7, 0, "Delete all messages")
+            add(0, 1, 0, "Snooze 15 minutes")
+            add(0, 2, 0, "Snooze 30 minutes")
+            add(0, 3, 0, "Snooze 1 hour")
+            add(0, 4, 0, "Snooze 2 hours")
+            add(0, 5, 0, "Snooze 4 hours")
+            add(0, 6, 0, "Snooze 8 hours")
+            add(0, 7, 0, "Snooze 1 day")
+            add(0, 8, 0, "Snooze custom...")
+            add(1, 9, 0, "Delete all messages")
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                1 -> snooze(30 * 60)
-                2 -> snooze(60 * 60)
-                3 -> snooze(2 * 60 * 60)
-                4 -> snooze(4 * 60 * 60)
-                5 -> snooze(8 * 60 * 60)
-                6 -> showCustomSnoozeDialog()
-                7 -> confirmDeleteAll()
+                1 -> snooze(15 * 60)
+                2 -> snooze(30 * 60)
+                3 -> snooze(60 * 60)
+                4 -> snooze(2 * 60 * 60)
+                5 -> snooze(4 * 60 * 60)
+                6 -> snooze(8 * 60 * 60)
+                7 -> snooze(24 * 60 * 60)
+                8 -> showCustomSnoozeDialog()
+                9 -> confirmDeleteAll()
             }
             true
         }
@@ -160,7 +221,11 @@ class StatusActivity : AppCompatActivity() {
                 val deviceId = Prefs.getDeviceId(this) ?: return@Thread
                 PushoverApi.snoozeDevice(secret, deviceId, durationSeconds)
                 val minutes = durationSeconds / 60
-                val label = if (minutes < 60) "$minutes min" else "${minutes / 60} hr"
+                val label = when {
+                    minutes < 60 -> "$minutes min"
+                    minutes < 1440 -> "${minutes / 60} hr"
+                    else -> "${minutes / 1440} day"
+                }
                 runOnUiThread {
                     Toast.makeText(this, "Snoozed for $label", Toast.LENGTH_SHORT).show()
                 }
@@ -213,9 +278,11 @@ class StatusActivity : AppCompatActivity() {
                 val pos = viewHolder.adapterPosition
                 val msg = adapter.removeAt(pos)
                 db.deleteMessage(msg.id)
+                allMessages = allMessages.filter { it.id != msg.id }
                 if (adapter.itemCount == 0) {
                     messageList.visibility = View.GONE
                     emptyText.visibility = View.VISIBLE
+                    emptyText.text = "No messages"
                 }
             }
 
@@ -224,7 +291,6 @@ class StatusActivity : AppCompatActivity() {
                 dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean
             ) {
                 val itemView = viewHolder.itemView
-                // Draw red background behind the swiping item
                 if (dX > 0) {
                     c.drawRect(itemView.left.toFloat(), itemView.top.toFloat(),
                         itemView.left + dX, itemView.bottom.toFloat(), deletePaint)
