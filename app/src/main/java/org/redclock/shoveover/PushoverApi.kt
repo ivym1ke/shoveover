@@ -3,8 +3,11 @@ package org.redclock.shoveover
 import android.os.Build
 import android.util.Log
 import okhttp3.FormBody
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -19,10 +22,38 @@ object PushoverApi {
     private val APP_VERSION_HEADER: String get() =
         "$VERSION_NAME|${Build.VERSION.SDK_INT}|${Build.VERSION.RELEASE}|${Build.MANUFACTURER}|${Build.MODEL}|$VERSION_CODE"
 
+    private val loggingInterceptor = Interceptor { chain ->
+        val req = chain.request()
+        val sb = StringBuilder()
+        sb.append("\n>>> ${req.method} ${req.url}")
+        req.headers.forEach { (name, value) -> sb.append("\n    $name: $value") }
+        req.body?.let { body ->
+            val buf = okio.Buffer()
+            body.writeTo(buf)
+            sb.append("\n    [body] ${buf.readUtf8()}")
+        }
+        Log.i(TAG, sb.toString())
+
+        val resp: Response = chain.proceed(req)
+        val bodyBytes = resp.body?.bytes() ?: byteArrayOf()
+        val bodyStr = String(bodyBytes)
+        val sb2 = StringBuilder()
+        sb2.append("\n<<< ${resp.code} ${req.url}")
+        resp.headers.forEach { (name, value) -> sb2.append("\n    $name: $value") }
+        sb2.append("\n    [body] $bodyStr")
+        Log.i(TAG, sb2.toString())
+
+        // Rebuild response since we consumed the body
+        resp.newBuilder()
+            .body(bodyBytes.toResponseBody(resp.body?.contentType()))
+            .build()
+    }
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
+        .addInterceptor(loggingInterceptor)
         .build()
 
     data class LoginResult(val secret: String, val userId: String)
