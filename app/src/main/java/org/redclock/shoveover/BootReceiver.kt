@@ -1,4 +1,4 @@
-package com.redclock.shoveover
+package org.redclock.shoveover
 
 import android.content.BroadcastReceiver
 import android.content.Context

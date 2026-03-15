@@ -4,12 +4,12 @@ plugins {
 }
 
 android {
-    namespace = "com.redclock.shoveover"
+    namespace = "org.redclock.shoveover"
     compileSdk = 34
     buildFeatures { buildConfig = true }
 
     defaultConfig {
-        applicationId = "com.redclock.shoveover"
+        applicationId = "org.redclock.shoveover"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

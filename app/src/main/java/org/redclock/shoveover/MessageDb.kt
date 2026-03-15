@@ -1,4 +1,4 @@
-package com.redclock.shoveover
+package org.redclock.shoveover
 
 import android.content.ContentValues
 import android.content.Context
